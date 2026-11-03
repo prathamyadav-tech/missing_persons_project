@@ -54,3 +54,15 @@ CREATE TABLE IF NOT EXISTS matches (
     FOREIGN KEY (missing_person_id) REFERENCES missing_persons(id) ON DELETE CASCADE,
     FOREIGN KEY (unidentified_body_id) REFERENCES unidentified_bodies(id) ON DELETE CASCADE
 );
+
+-- Table: users
+-- Role-based user accounts for Police, Hospital, and Admin
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    name VARCHAR(150),
+    role ENUM('police', 'hospital', 'admin') NOT NULL,
+    active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

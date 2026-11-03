@@ -31,7 +31,7 @@ pip install -r requirements.txt
 
 ### 4. Run the app
 ```bash
-streamlit run app.py
+streamlit run Home.py
 ```
 The app will open in your browser. Use the sidebar to navigate between
 the Police Form, Hospital Form, and View Records pages.
@@ -39,7 +39,7 @@ the Police Form, Hospital Form, and View Records pages.
 ## Project Structure
 ```
 missing_persons_project/
-├── app.py                     # Home page
+├── Home.py                    # Home page
 ├── database.py                # All MySQL queries live here
 ├── db_config.py                # DB connection settings
 ├── schema.sql                  # Database schema

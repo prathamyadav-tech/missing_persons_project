@@ -227,3 +227,64 @@ def confirm_match(match_id: int):
     conn.commit()
     cursor.close()
     conn.close()
+
+
+# ---------- USER & AUTH FUNCTIONS ----------
+
+def get_user_by_username(username: str) -> dict | None:
+    """Fetch a single user by username (dictionary with column names)."""
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    query = "SELECT * FROM users WHERE username = %s"
+    cursor.execute(query, (username,))
+    user = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    return user
+
+
+def get_user_by_id(user_id: int) -> dict | None:
+    """Fetch a single user by ID."""
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    query = "SELECT * FROM users WHERE id = %s"
+    cursor.execute(query, (user_id,))
+    user = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    return user
+
+
+def create_user(username: str, password_hash: str, name: str, role: str, active: bool = True) -> int:
+    """Insert a new user account. Returns new user id."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    query = """
+        INSERT INTO users (username, password_hash, name, role, active)
+        VALUES (%s, %s, %s, %s, %s)
+    """
+    cursor.execute(query, (username, password_hash, name, role, active))
+    conn.commit()
+    new_id = cursor.lastrowid
+    cursor.close()
+    conn.close()
+    return new_id
+
+
+def fetch_all_users() -> pd.DataFrame:
+    """Fetch all users (excluding password hashes) as a DataFrame for admin review."""
+    conn = get_connection()
+    query = "SELECT id, username, name, role, active, created_at FROM users ORDER BY created_at DESC"
+    df = pd.read_sql(query, conn)
+    conn.close()
+    return df
+
+
+def update_user_status(user_id: int, active: bool):
+    """Activate or deactivate a user account."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET active = %s WHERE id = %s", (active, user_id))
+    conn.commit()
+    cursor.close()
+    conn.close()

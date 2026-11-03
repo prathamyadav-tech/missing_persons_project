@@ -1,13 +1,12 @@
 """
-Matching Dashboard — two tabs:
-  1. Find Matches: pick a missing person, run the matching engine, save candidates
-  2. Review Queue: see all saved candidate matches, confirm or reject them
-
-Note: facial comparison can take a few seconds per pair the first time
-(DeepFace loading the model), so Tab 1 may feel slower than text-only did —
-that's expected, not a bug.
+Matching Dashboard — Case-File Evidence Board for Cross-Referencing & Verification Queue.
+Two functional workflows:
+  1. Cross-Reference Analysis: Compare a missing person against mortuary entries and save candidate matches.
+  2. Verification Queue: Joint review and official confirmation of queued candidate pairs.
 """
+import os
 import streamlit as st
+import pandas as pd
 from database import (
     fetch_all_missing_persons_as_dicts,
     fetch_all_unidentified_bodies_as_dicts,
@@ -16,148 +15,366 @@ from database import (
     confirm_match,
 )
 from matching import find_top_matches_for_missing_person
-from style import inject_custom_css, page_header, status_badge
+from style import (
+    inject_custom_css,
+    page_header,
+    status_stamp,
+    format_case_id,
+    render_score_ring,
+    render_empty_state,
+    html,
+    esc,
+    SLATE,
+    TEXT,
+    CRIMSON,
+    MUTED,
+    BORDER,
+    BG,
+    SURFACE,
+    STEEL_LIGHT,
+    NEUTRAL_TINT,
+)
+from auth import require_login, render_sidebar_auth
 
-st.set_page_config(page_title="Matching Dashboard", page_icon="🔍", layout="wide")
+st.set_page_config(page_title="Cross-Reference & Verification — Registry", layout="wide")
 inject_custom_css()
-page_header("🔍 Matching Dashboard", "Find candidate matches and review pending confirmations")
+render_sidebar_auth()
+require_login()
 
-tab1, tab2 = st.tabs(["🔎 Find Matches", "✅ Review Queue"])
+page_header(
+    title="Cross-Reference & Candidate Verification",
+    subtitle="Algorithmic comparison between reported missing persons and unidentified remains records, followed by human verification queue.",
+    jurisdiction="INVESTIGATIVE MATCHING DESK // EVIDENCE BOARD"
+)
+
+tab1, tab2 = st.tabs(["Cross-Reference Analysis", "Verification Queue"])
 
 # ============================================================
-# TAB 1: FIND MATCHES (search + save candidates)
+# TAB 1: CROSS-REFERENCE ANALYSIS
 # ============================================================
 with tab1:
     missing_persons = fetch_all_missing_persons_as_dicts()
     unidentified_bodies = fetch_all_unidentified_bodies_as_dicts()
 
     if not missing_persons:
-        st.info("No missing person records yet. Add one from the Police Form page first.")
+        render_empty_state(
+            headline="NO MISSING PERSON RECORDS REGISTERED",
+            message="No missing person inquiries currently exist in the database. Open the Police Desk intake form to register a new missing person file.",
+            action_label="Open Police Intake Form",
+            action_link="Police_Form"
+        )
     elif not unidentified_bodies:
-        st.info("No unidentified body records yet. Add one from the Hospital Form page first.")
+        render_empty_state(
+            headline="NO UNIDENTIFIED REMAINS REGISTERED",
+            message="No unidentified mortuary records are currently logged in the database. Open the Hospital Desk intake form to file an intake.",
+            action_label="Open Hospital Intake Form",
+            action_link="Hospital_Form"
+        )
     else:
+        st.markdown(html('<div class="eyebrow" style="color: #C62828;">STEP 1: SELECT ACTIVE INVESTIGATION SUBJECT</div>'), unsafe_allow_html=True)
         options = {
-            f"#{p['id']} — {p['name']} ({p['age']}, {p['gender']}) [{p['status']}]": p
+            f"{format_case_id(p['id'], prefix='MP')} — {p['name']} ({p['age']} yrs, {p['gender']}) — Status: {p['status']}": p
             for p in missing_persons
         }
-        selected_label = st.selectbox("Select a missing person record to find matches for:", options.keys())
+        selected_label = st.selectbox("Select missing person case file to evaluate:", list(options.keys()))
         selected_person = options[selected_label]
+        mp_code = format_case_id(selected_person["id"], prefix="MP")
 
-        st.divider()
-        col1, col2 = st.columns([1, 2])
+        col_subject, col_results = st.columns([1.05, 2.15], gap="large")
 
-        with col1:
-            st.subheader("Selected Record")
-            st.markdown(f"**Status:** {status_badge(selected_person['status'])}", unsafe_allow_html=True)
-            if selected_person.get("photo_path"):
-                try:
-                    st.image(selected_person["photo_path"], width=200)
-                except Exception:
-                    st.caption("(photo not found on disk)")
-            st.write(f"**Name:** {selected_person['name']}")
-            st.write(f"**Age:** {selected_person['age']}  |  **Gender:** {selected_person['gender']}")
-            st.write(f"**Last Seen:** {selected_person['last_seen_location']} on {selected_person['last_seen_date']}")
-            st.write(f"**Marks:** {selected_person.get('distinguishing_marks') or '—'}")
-            st.write(f"**Clothing:** {selected_person.get('clothing_description') or '—'}")
+        with col_subject:
+            st.markdown(html(f'<div class="folder-tab">CASE FILE // {esc(mp_code)}</div>'), unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(html(f"""
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                <span class="case-id" style="font-weight: 800;">{esc(mp_code)}</span>
+                {status_stamp(selected_person['status'])}
+                </div>
+                """), unsafe_allow_html=True)
 
-        with col2:
-            st.subheader("Top Matches")
-            with st.spinner("Running text + facial matching..."):
-                top_matches = find_top_matches_for_missing_person(selected_person, unidentified_bodies, top_n=5)
+                photo_path = selected_person.get("photo_path")
+                if photo_path and os.path.exists(photo_path):
+                    try:
+                        st.image(photo_path, use_container_width=True)
+                    except Exception:
+                        st.caption("(photo unreadable)")
+                else:
+                    st.markdown(html(f"""
+                    <div style="height: 160px; background: {NEUTRAL_TINT}; border: 1.5px dashed {BORDER}; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: {MUTED}; font-size: 0.8rem; text-align: center; padding: 1rem;">
+                    <span class="case-id">[ NO PHOTO ON FILE ]</span>
+                    </div>
+                    """), unsafe_allow_html=True)
+
+                st.markdown(html(f"""
+                <div style="margin-top: 0.8rem;">
+                <table class="kv-table">
+                <tr><td>Subject</td><td><strong>{esc(selected_person['name'])}</strong></td></tr>
+                <tr><td>Age / Gender</td><td>{esc(selected_person['age'])} yrs &bull; {esc(selected_person['gender'])}</td></tr>
+                <tr><td>Last Known</td><td>{esc(selected_person['last_seen_location'])}</td></tr>
+                <tr><td>Date Seen</td><td>{esc(selected_person['last_seen_date'])}</td></tr>
+                <tr><td>Marks</td><td>{esc(selected_person.get('distinguishing_marks') or 'None noted')}</td></tr>
+                <tr><td>Clothing</td><td>{esc(selected_person.get('clothing_description') or 'None noted')}</td></tr>
+                <tr><td>Agency</td><td>{esc(selected_person.get('reported_by') or 'Not recorded')}</td></tr>
+                </table>
+                </div>
+                """), unsafe_allow_html=True)
+
+        with col_results:
+            st.markdown(html('<div class="eyebrow" style="color: #C62828;">STEP 2: BIOMETRIC & DESCRIPTIVE CANDIDATE MATCHES</div>'), unsafe_allow_html=True)
+
+            # Biometric scan status indicator
+            scan_placeholder = st.empty()
+            scan_placeholder.markdown(html(f"""
+            <div class="scan-wrapper" style="padding: 1.2rem; margin-bottom: 1rem; border-color: {STEEL_LIGHT};">
+            <div class="scan-line-bar"></div>
+            <div style="display: flex; align-items: center; gap: 0.8rem;">
+            <div class="case-id" style="color: {CRIMSON}; font-weight: 700;">// BIOMETRIC SCANNING</div>
+            <div style="color: {TEXT}; font-size: 0.85rem;">Comparing face vectors and physical descriptions against mortuary intake records...</div>
+            </div>
+            </div>
+            """), unsafe_allow_html=True)
+
+            top_matches = find_top_matches_for_missing_person(selected_person, unidentified_bodies, top_n=5)
+            scan_placeholder.empty()
 
             if not top_matches:
-                st.write("No candidate records found.")
+                render_empty_state(
+                    headline="NO PLAUSIBLE CANDIDATES FOUND",
+                    message=f"No unidentified remains entries match the biometric facial threshold or descriptive parameters for subject {selected_person['name']} ({mp_code}).",
+                    action_label="Inspect Case Records Archive",
+                    action_link="View_Records"
+                )
             else:
-                for match in top_matches:
-                    score = match["final_score"]
-                    badge = "🟢" if score >= 70 else "🟡" if score >= 40 else "🔴"
+                st.caption(f"Ranked {len(top_matches)} top candidates by combined similarity.")
 
-                    with st.expander(f"{badge} Body #{match['id']} — Match Score: {score}%"):
-                        mcol1, mcol2 = st.columns([1, 2])
-                        with mcol1:
-                            if match.get("photo_path"):
-                                try:
-                                    st.image(match["photo_path"], width=150)
-                                except Exception:
-                                    st.caption("(photo not found on disk)")
-                        with mcol2:
-                            st.write(f"**Found at:** {match['found_location']} on {match['found_date']}")
-                            st.write(f"**Approx age:** {match.get('approx_age')}  |  **Gender:** {match.get('gender')}")
-                            st.write(f"**Marks:** {match.get('distinguishing_marks') or '—'}")
-                            st.write(f"**Clothing:** {match.get('clothing_description') or '—'}")
+                for rank, match in enumerate(top_matches, start=1):
+                    score = int(round(match["final_score"]))
+                    is_high = score >= 70
+                    ub_code = format_case_id(match["id"], prefix="UB")
+                    tab_cls = "tab-crimson" if is_high else "tab-steel"
 
-                            face_display = match["face_score"] if match["face_score"] is not None else "N/A"
-                            st.caption(f"Text score: {match['text_final_score']}  |  Face score: {face_display}")
-                            st.caption(
-                                f"Breakdown — Age: {match['age_score']} | Gender: {match['gender_score']} | "
-                                f"Location: {match['location_score']} | Marks: {match['marks_score']} | "
-                                f"Clothing: {match['clothing_score']}"
-                            )
+                    # Field matching comparisons for evidence grid
+                    # Gender match
+                    m_gender = str(selected_person.get("gender", "")).lower()
+                    u_gender = str(match.get("gender", "")).lower()
+                    gender_match = m_gender == u_gender and m_gender not in ["unknown", "other", ""]
 
-                        if st.button("Save this as a candidate match", key=f"save_{match['id']}"):
-                            save_match(
-                                missing_person_id=selected_person["id"],
-                                unidentified_body_id=match["id"],
-                                text_score=match["text_final_score"],
-                                face_score=match["face_score"] if match["face_score"] is not None else 0,
-                                final_score=score,
-                            )
-                            st.success("Saved to review queue — see the 'Review Queue' tab to confirm it.")
+                    # Age match (within 5 yrs)
+                    m_age = selected_person.get("age")
+                    u_age = match.get("approx_age")
+                    age_match = False
+                    if m_age is not None and u_age is not None:
+                        try:
+                            age_match = abs(int(m_age) - int(u_age)) <= 5
+                        except Exception:
+                            age_match = False
+
+                    # Location / Marks comparison
+                    marks_str = match.get("distinguishing_marks") or "None noted"
+                    clothing_str = match.get("clothing_description") or "None noted"
+
+                    age_cls = "match-field-match" if age_match else "match-field-mismatch"
+                    gender_cls = "match-field-match" if gender_match else "match-field-mismatch"
+                    age_tag = " &bull; MATCH (&plusmn;5y)" if age_match else ""
+                    gender_tag = " &bull; MATCH" if gender_match else ""
+                    found_age = esc(match.get("approx_age") or "?")
+
+                    st.markdown(html(f"""
+                    <div class="folder-tab {tab_cls}">CANDIDATE EXHIBIT #{rank} // {esc(ub_code)} // {score}% OVERALL SIMILARITY</div>
+                    """), unsafe_allow_html=True)
+                    with st.container(border=True):
+                        c_ring, c_photos = st.columns([1.1, 3.2], gap="medium")
+
+                        with c_ring:
+                            st.markdown(html(f"""
+                            <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 0.3rem;">
+                            {render_score_ring(score)}
+                            <div class="eyebrow" style="margin-top: 0.7rem; font-size: 0.7rem;">SIMILARITY SCORE</div>
+                            <div style="font-size: 0.78rem; color: {MUTED}; line-height: 1.4; margin-top: 0.2rem;">
+                            <div>Face: <strong>{esc(match['face_score'] if match['face_score'] is not None else 'N/A')}%</strong></div>
+                            <div>Text: <strong>{esc(int(round(match['text_final_score'])))}%</strong></div>
+                            </div>
+                            </div>
+                            """), unsafe_allow_html=True)
+
+                        with c_photos:
+                            # Side-by-side photos with MISSING and FOUND folder tabs
+                            p_sub, p_cand = st.columns(2, gap="medium")
+
+                            with p_sub:
+                                st.markdown(html(f'<div class="folder-tab" style="font-size: 0.62rem; padding: 2px 7px;">MISSING // {esc(mp_code)}</div>'), unsafe_allow_html=True)
+                                p_path_m = selected_person.get("photo_path")
+                                if p_path_m and os.path.exists(p_path_m):
+                                    st.image(p_path_m, use_container_width=True)
+                                else:
+                                    st.caption("(photo unreadable)")
+
+                            with p_cand:
+                                st.markdown(html(f'<div class="folder-tab tab-steel" style="font-size: 0.62rem; padding: 2px 7px;">FOUND // {esc(ub_code)}</div>'), unsafe_allow_html=True)
+                                p_path_b = match.get("photo_path")
+                                if p_path_b and os.path.exists(p_path_b):
+                                    st.image(p_path_b, use_container_width=True)
+                                else:
+                                    st.caption("(photo unreadable)")
+
+                        st.markdown(html(f"""
+                        <div style="margin-top: 1rem; border-top: 1px dashed {BORDER}; padding-top: 0.8rem;">
+                        <div class="eyebrow" style="margin-bottom: 0.4rem;">PHYSICAL DESCRIPTOR COMPARISON MATRIX</div>
+                        <table class="kv-table">
+                        <tr><td>Age Profile</td><td><span class="{age_cls}">Missing: {esc(selected_person['age'])} yrs &bull; Found: ~{found_age} yrs{age_tag}</span></td></tr>
+                        <tr><td>Gender</td><td><span class="{gender_cls}">Missing: {esc(selected_person['gender'])} &bull; Found: {esc(match.get('gender'))}{gender_tag}</span></td></tr>
+                        <tr><td>Location Details</td><td><span style="color: {TEXT};">Last seen at {esc(selected_person['last_seen_location'])} &bull; Recovered at {esc(match.get('found_location'))}</span></td></tr>
+                        <tr><td>Distinguishing Marks</td><td><span style="color: {TEXT}; font-size: 0.82rem;">{esc(marks_str)}</span></td></tr>
+                        <tr><td>Clothing / Belongings</td><td><span style="color: {TEXT}; font-size: 0.82rem;">{esc(clothing_str)}</span></td></tr>
+                        </table>
+                        </div>
+                        """), unsafe_allow_html=True)
+
+                        st.write("")
+                        act_c1, act_c2 = st.columns([1.5, 2.5])
+                        with act_c1:
+                            if st.button("Save to Verification Queue", key=f"save_cand_{match['id']}"):
+                                save_match(
+                                    missing_person_id=selected_person["id"],
+                                    unidentified_body_id=match["id"],
+                                    text_score=match["text_final_score"],
+                                    face_score=match["face_score"] if match["face_score"] is not None else 0,
+                                    final_score=score,
+                                )
+                                st.success(f"Candidate pair {mp_code} &harr; {ub_code} saved to Verification Queue.")
+                                st.rerun()
+
 
 # ============================================================
-# TAB 2: REVIEW QUEUE (confirm or inspect saved matches)
+# TAB 2: VERIFICATION QUEUE
 # ============================================================
 with tab2:
-    st.subheader("Saved Candidate Matches")
+    st.markdown(html('<div class="eyebrow" style="color: #C62828;">HUMAN-IN-THE-LOOP VERIFICATION QUEUE</div>'), unsafe_allow_html=True)
+    st.markdown("### Saved Candidate Match Pairs")
 
-    filter_choice = st.radio("Show:", ["Pending only", "Confirmed only", "All"], horizontal=True)
-    confirmed_filter = {"Pending only": False, "Confirmed only": True, "All": None}[filter_choice]
+    filter_choice = st.radio(
+        "Queue Status Filter:",
+        ["Pending Verification", "Confirmed Matches", "All Records"],
+        horizontal=True
+    )
+    confirmed_filter = {
+        "Pending Verification": False,
+        "Confirmed Matches": True,
+        "All Records": None
+    }[filter_choice]
 
     saved = fetch_all_saved_matches(confirmed=confirmed_filter)
+    rejected_set = st.session_state.get("rejected_matches", set())
+
+    # Exclude locally dismissed ones unless user is viewing "All Records"
+    if filter_choice != "All Records" and not saved.empty:
+        saved = saved[~saved["match_id"].isin(rejected_set)]
 
     if saved.empty:
-        st.info("No saved matches here yet. Save some from the 'Find Matches' tab first.")
+        render_empty_state(
+            headline="NO CANDIDATE MATCHES IN QUEUE",
+            message=f"No candidate pairs found under filter '{filter_choice}'. Navigate to the 'Cross-Reference Analysis' tab to evaluate cases and dispatch candidate pairs to this verification queue.",
+            action_label="Open Cross-Reference Analysis",
+            action_link="#"
+        )
     else:
+        st.caption(f"Displaying {len(saved)} queued candidate records.")
+
         for _, row in saved.iterrows():
-            status_badge = "✅ Confirmed" if row["confirmed"] else "⏳ Pending Review"
-            with st.expander(
-                f"{status_badge} — {row['missing_name']} ↔ Body #{row['unidentified_body_id']} "
-                f"— Final Score: {row['final_score']}%"
-            ):
-                c1, c2, c3 = st.columns(3)
-                with c1:
-                    st.write("**Missing Person**")
-                    if row.get("missing_photo"):
-                        try:
-                            st.image(row["missing_photo"], width=140)
-                        except Exception:
-                            pass
-                    st.write(f"{row['missing_name']}, {row['missing_age']}, {row['missing_gender']}")
+            match_score = int(round(row["final_score"]))
+            is_confirmed = bool(row["confirmed"])
+            is_rejected = row["match_id"] in rejected_set
+            mp_code = format_case_id(row["missing_person_id"], prefix="MP")
+            ub_code = format_case_id(row["unidentified_body_id"], prefix="UB")
+            mat_code = format_case_id(row["match_id"], prefix="MAT")
+            is_high = match_score >= 70
+            tab_cls = "tab-crimson" if is_confirmed else "tab-steel"
 
-                with c2:
-                    st.write("**Unidentified Body**")
-                    if row.get("body_photo"):
-                        try:
-                            st.image(row["body_photo"], width=140)
-                        except Exception:
-                            pass
-                    st.write(f"Found at {row['found_location']}, approx age {row['body_age']}, {row['body_gender']}")
+            st.markdown(html(f"""
+            <div class="folder-tab {tab_cls}">CASE PAIR // {esc(mat_code)} // {esc(mp_code)} &harr; {esc(ub_code)}</div>
+            """), unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(html(f"""
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid {BORDER}; padding-bottom: 0.6rem; margin-bottom: 0.9rem;">
+                <div>
+                <span class="case-id" style="font-weight: 800; font-size: 0.95rem;">{esc(mat_code)}</span>
+                <span style="font-weight: 600; color: {TEXT}; margin-left: 0.6rem; font-size: 0.9rem;">{esc(mp_code)} ({esc(row['missing_name'])}) &harr; {esc(ub_code)}</span>
+                </div>
+                <div>{status_stamp('Resolved' if is_confirmed else 'Open')}</div>
+                </div>
+                """), unsafe_allow_html=True)
 
-                with c3:
-                    st.write("**Scores**")
-                    st.write(f"Text: {row['text_score']}")
-                    st.write(f"Face: {row['face_score']}")
-                    st.write(f"**Final: {row['final_score']}**")
-                    st.caption(f"Saved: {row['created_at']}")
+                c_ring, c_photos = st.columns([1.1, 3.2], gap="medium")
 
-                if not row["confirmed"]:
-                    st.warning(
-                        "Confirming marks both records as 'Matched'. Only confirm after real-world "
-                        "verification (family ID, DNA, dental records) — a high score is a lead, not proof."
-                    )
-                    if st.button("✅ Confirm This Match", key=f"confirm_{row['match_id']}"):
-                        confirm_match(row["match_id"])
-                        st.success("Match confirmed. Records updated to 'Matched' status.")
-                        st.rerun()
+                with c_ring:
+                    st.markdown(html(f"""
+                    <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 0.3rem;">
+                    {render_score_ring(match_score)}
+                    <div class="eyebrow" style="margin-top: 0.7rem; font-size: 0.7rem;">SIMILARITY SCORE</div>
+                    <div style="font-size: 0.78rem; color: {MUTED}; line-height: 1.4; margin-top: 0.2rem;">
+                    <div>Text: <strong>{esc(int(round(row['text_score'])))}%</strong></div>
+                    <div>Face: <strong>{esc(int(round(row['face_score'])))}%</strong></div>
+                    <div style="margin-top: 0.35rem; font-size: 0.74rem;">Logged: {esc(str(row['created_at'])[:10])}</div>
+                    </div>
+                    </div>
+                    """), unsafe_allow_html=True)
+
+                with c_photos:
+                    p_sub, p_cand = st.columns(2, gap="medium")
+
+                    with p_sub:
+                        st.markdown(html(f'<div class="folder-tab" style="font-size: 0.62rem; padding: 2px 7px;">MISSING // {esc(mp_code)}</div>'), unsafe_allow_html=True)
+                        if row.get("missing_photo") and os.path.exists(row["missing_photo"]):
+                            st.image(row["missing_photo"], use_container_width=True)
+                        else:
+                            st.caption("(photo unavailable)")
+                        st.markdown(html(f"""
+                        <div style="font-size: 0.82rem; color: {TEXT}; margin-top: 0.3rem;">
+                        <strong>{esc(row['missing_name'])}</strong> &bull; <span style="color: {MUTED};">{esc(row['missing_age'])} yrs, {esc(row['missing_gender'])}</span>
+                        </div>
+                        """), unsafe_allow_html=True)
+
+                    with p_cand:
+                        st.markdown(html(f'<div class="folder-tab tab-steel" style="font-size: 0.62rem; padding: 2px 7px;">FOUND // {esc(ub_code)}</div>'), unsafe_allow_html=True)
+                        if row.get("body_photo") and os.path.exists(row["body_photo"]):
+                            st.image(row["body_photo"], use_container_width=True)
+                        else:
+                            st.caption("(photo unavailable)")
+                        st.markdown(html(f"""
+                        <div style="font-size: 0.82rem; color: {TEXT}; margin-top: 0.3rem;">
+                        <strong>Mortuary Case #{esc(row['unidentified_body_id'])}</strong> &bull; <span style="color: {MUTED};">~{esc(row['body_age'] or '?')} yrs, {esc(row['body_gender'])}</span>
+                        </div>
+                        """), unsafe_allow_html=True)
+
+                st.markdown(html(f"""
+                <div style="margin-top: 1rem; border-top: 1px dashed {BORDER}; padding-top: 0.8rem;">
+                <div class="eyebrow" style="margin-bottom: 0.4rem;">VERIFICATION CASE PARTICULARS</div>
+                <table class="kv-table">
+                <tr><td>Recovery Point</td><td>{esc(row['found_location'])}</td></tr>
+                <tr><td>Case Identification Pair</td><td>Missing Person {esc(mp_code)} ({esc(row['missing_name'])}) &bull; Unidentified Remains {esc(ub_code)}</td></tr>
+                </table>
+                <div style="margin-top: 0.8rem; font-size: 0.78rem; color: {SLATE}; border: 1px solid {BORDER}; background: {NEUTRAL_TINT}; border-radius: 4px; padding: 0.6rem 0.8rem; line-height: 1.5;">
+                <strong>Statutory Verification Notice:</strong> Algorithmic matching provides investigative leads only. Conclusive legal closure requires secondary physical verification (forensic dental examination, DNA analysis, or immediate family identification). Confirming updates both records to <strong>Matched</strong> status across police and hospital systems.
+                </div>
+                </div>
+                """), unsafe_allow_html=True)
+
+                st.write("")
+                if not is_confirmed:
+                    act_col1, act_col2, _ = st.columns([1.5, 1.5, 2.5])
+                    with act_col1:
+                        if st.button("Confirm Official Match", key=f"confirm_q_{row['match_id']}"):
+                            confirm_match(row["match_id"])
+                            st.success("Official match confirmed. Both registry records marked as Matched.")
+                            st.rerun()
+                    with act_col2:
+                        if st.button("Dismiss Candidate", key=f"reject_q_{row['match_id']}", type="secondary"):
+                            st.session_state.setdefault("rejected_matches", set()).add(row["match_id"])
+                            st.info(f"Case pair {mat_code} dismissed from active verification queue.")
+                            st.rerun()
                 else:
-                    st.success("This match has been confirmed.")
+                    st.markdown(html("""
+                    <div style="font-size: 0.86rem; color: #166534; font-weight: 700; padding: 0.4rem 0;">
+                    Confirmed Official Match — Marked Matched in State Law Enforcement & Healthcare Registry.
+                    </div>
+                    """), unsafe_allow_html=True)
