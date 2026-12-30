@@ -9,22 +9,25 @@ __pycache__/
 *.pyc
 *.pyo
 
-# DeepFace downloaded model weights (large files, re-downloadable)
+# DeepFace downloaded model weights
 .deepface/
 
-# Uploaded photos (demo data — don't need to be in the repo)
+# Uploaded photos (demo data — do not commit)
 uploads/missing/*
 uploads/unidentified/*
 !uploads/missing/.gitkeep
 !uploads/unidentified/.gitkeep
 
-# Database credentials (if you ever hardcode a password instead of using env vars)
-# db_config.py   <-- uncomment this line if you put a real password directly in the file
+# Deployment secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
 
-# OS / Editor files
+# OS / editor files
 .DS_Store
 Thumbs.db
 .vscode/settings.json
 
-# Test photos (personal test images, not part of the actual project data)
+# Personal test images
 test_photos/

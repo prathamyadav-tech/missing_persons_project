@@ -6,6 +6,7 @@ textColor = "#25303F"
 font = "sans serif"
 
 [server]
+maxUploadSize = 10
 headless = true
 
 [client]

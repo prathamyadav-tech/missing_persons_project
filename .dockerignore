@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+venv311
+__pycache__
+*.py[cod]
+test_*.py
+test_photos
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.deepface
+uploads

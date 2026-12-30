@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: missing-persons-staging
+    runtime: docker
+    region: singapore
+    plan: 2c-4g
+    healthCheckPath: /
+    disk:
+      name: missing-persons-files
+      mountPath: /var/data
+      sizeGB: 2
+    preDeployCommand: python ensure_schema.py
+    envVars:
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: missing-persons-mysql
+          property: host
+      - key: DB_PORT
+        fromService:
+          type: pserv
+          name: missing-persons-mysql
+          property: port
+      - key: DB_NAME
+        value: missing_persons_db
+      - key: DB_USER
+        value: missing_app
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: missing-persons-mysql
+          envVarKey: MYSQL_PASSWORD
+      - key: UPLOAD_ROOT
+        value: /var/data/uploads
+      - key: DEEPFACE_HOME
+        value: /var/data
+
+  - type: pserv
+    name: missing-persons-mysql
+    runtime: docker
+    repo: https://github.com/render-examples/mysql.git
+    branch: master
+    region: singapore
+    plan: 0.5c-512mb
+    disk:
+      name: missing-persons-mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MYSQL_DATABASE
+        value: missing_persons_db
+      - key: MYSQL_USER
+        value: missing_app
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true

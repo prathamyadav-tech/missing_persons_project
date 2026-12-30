@@ -58,8 +58,8 @@ def main():
             print("\nSetup cancelled.")
             sys.exit(1)
 
-    if not password or len(password) < 4:
-        print("[ERROR] Password must be at least 4 characters long.")
+    if not password or len(password) < 12:
+        print("[ERROR] Password must be at least 12 characters long.")
         sys.exit(1)
 
     # 3. Gather Name

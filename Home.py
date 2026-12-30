@@ -120,7 +120,7 @@ if not is_logged_in():
 
             footer_html = f"""
             <div style="margin-top: 1.2rem; padding-top: 0.8rem; border-top: 1px solid {BORDER}; font-size: 0.78rem; color: {MUTED}; line-height: 1.5;">
-                Operating under official evidence preservation standards. All session inquiries, match reviews, and exports are audited with immutable timestamps.
+                Operating under official evidence preservation standards. Use fictional test records only in staging; session activity is not currently audited.
             </div>
             """
             st.markdown(html(footer_html), unsafe_allow_html=True)
@@ -168,7 +168,7 @@ else:
             <div class="timeline-step">
                 <div class="timeline-node">02</div>
                 <div style="font-weight: 700; font-size: 0.86rem; color: {TEXT}; margin-bottom: 0.2rem;">Embedding Extraction</div>
-                <div style="color: {MUTED}; font-size: 0.78rem; line-height: 1.45;">Local 512-dim face vector computation and weighted feature indexing.</div>
+                <div style="color: {MUTED}; font-size: 0.78rem; line-height: 1.45;">Local facial similarity comparison and weighted feature indexing.</div>
             </div>
             <div class="timeline-step">
                 <div class="timeline-node">03</div>
@@ -288,7 +288,7 @@ else:
                     cu_col1, cu_col2 = st.columns(2)
                     with cu_col1:
                         new_username = st.text_input("Username *", placeholder="e.g. officer_verma")
-                        new_password = st.text_input("Password *", type="password", placeholder="Minimum 4 characters")
+                        new_password = st.text_input("Password *", type="password", placeholder="Minimum 12 characters")
                     with cu_col2:
                         new_name = st.text_input("Full Legal Name *", placeholder="e.g. Inspector Ramesh Verma")
                         new_role = st.selectbox("Operational Role *", ["police", "hospital", "admin"])
@@ -297,8 +297,8 @@ else:
                     if submitted_user:
                         if not new_username or not new_password or not new_name:
                             st.error("Please fill all required fields (*).")
-                        elif len(new_password) < 4:
-                            st.error("Password must be at least 4 characters long.")
+                        elif len(new_password) < 12:
+                            st.error("Password must be at least 12 characters long.")
                         elif get_user_by_username(new_username.strip()):
                             st.error(f"Username '{new_username.strip()}' already exists. Choose a different username.")
                         else:

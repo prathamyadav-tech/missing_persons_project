@@ -33,7 +33,7 @@ page_header(
     jurisdiction="LAW ENFORCEMENT DESK // CASE INTAKE"
 )
 
-UPLOAD_DIR = "uploads/missing"
+UPLOAD_DIR = os.path.join(os.getenv("UPLOAD_ROOT", "uploads"), "missing")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 st.markdown(html('<div class="folder-tab tab-crimson">INTAKE CASE FILE // FIRST INFORMATION</div>'), unsafe_allow_html=True)

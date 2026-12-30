@@ -33,7 +33,7 @@ page_header(
     jurisdiction="HEALTHCARE & MORTUARY DESK // INTAKE"
 )
 
-UPLOAD_DIR = "uploads/unidentified"
+UPLOAD_DIR = os.path.join(os.getenv("UPLOAD_ROOT", "uploads"), "unidentified")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 st.markdown(html('<div class="folder-tab tab-crimson">INTAKE CASE FILE // UNIDENTIFIED REMAINS</div>'), unsafe_allow_html=True)
