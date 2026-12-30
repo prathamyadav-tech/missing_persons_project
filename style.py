@@ -31,13 +31,6 @@ BG = "#F4F6F9"
 SURFACE = "#FFFFFF"
 NEUTRAL_TINT = "#EAEFF5"
 
-# Compatibility aliases
-NAVY = TEXT
-SIDEBAR_BG = SLATE
-ACCENT = CRIMSON
-ACCENT_DARK = CRIMSON_HOVER
-ICE = STEEL_LIGHT
-
 
 def escape(val: any) -> str:
     """Escapes user and dynamic values for safe HTML rendering."""
@@ -881,11 +874,6 @@ def status_stamp(status: str) -> str:
     }.get(s, "stamp-open")
     escaped_s = escape(s)
     return html(f'<span class="stamp {css_class}">{escaped_s}</span>')
-
-
-def status_badge(status: str) -> str:
-    """Compatibility wrapper mapping to status_stamp."""
-    return status_stamp(status)
 
 
 def role_stamp(role: str) -> str:

@@ -6,7 +6,6 @@ Two functional workflows:
 """
 import os
 import streamlit as st
-import pandas as pd
 from database import (
     fetch_all_missing_persons_as_dicts,
     fetch_all_unidentified_bodies_as_dicts,
@@ -29,8 +28,6 @@ from style import (
     CRIMSON,
     MUTED,
     BORDER,
-    BG,
-    SURFACE,
     STEEL_LIGHT,
     NEUTRAL_TINT,
 )
@@ -231,7 +228,7 @@ with tab1:
                         """), unsafe_allow_html=True)
 
                         st.write("")
-                        act_c1, act_c2 = st.columns([1.5, 2.5])
+                        act_c1, _ = st.columns([1.5, 2.5])
                         with act_c1:
                             if st.button("Save to Verification Queue", key=f"save_cand_{match['id']}"):
                                 save_match(
@@ -283,11 +280,9 @@ with tab2:
         for _, row in saved.iterrows():
             match_score = int(round(row["final_score"]))
             is_confirmed = bool(row["confirmed"])
-            is_rejected = row["match_id"] in rejected_set
             mp_code = format_case_id(row["missing_person_id"], prefix="MP")
             ub_code = format_case_id(row["unidentified_body_id"], prefix="UB")
             mat_code = format_case_id(row["match_id"], prefix="MAT")
-            is_high = match_score >= 70
             tab_cls = "tab-crimson" if is_confirmed else "tab-steel"
 
             st.markdown(html(f"""

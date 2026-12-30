@@ -13,12 +13,6 @@ from style import (
     status_stamp,
     html,
     escape,
-    SLATE,
-    TEXT,
-    CRIMSON,
-    MUTED,
-    BORDER,
-    NEUTRAL_TINT,
 )
 from auth import require_role, render_sidebar_auth
 
@@ -77,7 +71,7 @@ with st.container(border=True):
 
         # ---------- SECTION 03: PHOTO ----------
         st.markdown(html('<div class="eyebrow" style="color: #C62828;">03 FACIAL PHOTO RECORD</div>'), unsafe_allow_html=True)
-        p_upload_col, p_preview_col = st.columns([1.4, 1.0], gap="large")
+        p_upload_col, _ = st.columns([1.4, 1.0], gap="large")
 
         with p_upload_col:
             photo = st.file_uploader(
@@ -107,7 +101,7 @@ with st.container(border=True):
         # st.markdown(html('<div class="case-divider"></div>'), unsafe_allow_html=True)
 
         # Submit Bar
-        sub_col1, sub_col2 = st.columns([1.5, 2.5])
+        sub_col1, _ = st.columns([1.5, 2.5])
         with sub_col1:
             submitted = st.form_submit_button("Submit Missing Person Intake")
 

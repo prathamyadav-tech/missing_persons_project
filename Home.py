@@ -3,12 +3,10 @@ Home.py — Central Intake & Case Management Registry for Missing Persons & Unid
 Run with: streamlit run Home.py
 """
 import streamlit as st
+from werkzeug.security import generate_password_hash
 from style import (
     inject_custom_css,
     page_header,
-    status_stamp,
-    role_stamp,
-    format_case_id,
     html,
     escape,
     SLATE,
@@ -16,15 +14,11 @@ from style import (
     CRIMSON,
     MUTED,
     BORDER,
-    BG,
-    SURFACE,
-    NEUTRAL_TINT,
 )
 from auth import (
     is_logged_in,
     authenticate_user,
     login_user,
-    logout_user,
     render_sidebar_auth,
     get_current_user,
 )
@@ -37,7 +31,6 @@ from database import (
     fetch_unidentified_bodies,
     fetch_all_saved_matches,
 )
-from werkzeug.security import generate_password_hash
 
 st.set_page_config(
     page_title="Missing Persons & Unidentified Remains Registry",
@@ -258,8 +251,7 @@ else:
                 st.markdown("#### Registered System Users")
                 users_df = fetch_all_users()
                 if not users_df.empty:
-                    display_users = users_df.copy()
-                    st.dataframe(display_users, use_container_width=True)
+                    st.dataframe(users_df, use_container_width=True)
 
                     st.markdown("#### Account Status Toggle")
                     col_sel, col_act = st.columns([2.5, 1])

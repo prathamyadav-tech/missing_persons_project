@@ -13,10 +13,8 @@ __pycache__/
 .deepface/
 
 # Uploaded photos (demo data — do not commit)
-uploads/missing/*
-uploads/unidentified/*
-!uploads/missing/.gitkeep
-!uploads/unidentified/.gitkeep
+uploads/*
+!uploads/.gitkeep
 
 # Deployment secrets
 .env

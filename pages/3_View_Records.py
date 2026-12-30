@@ -3,7 +3,6 @@ View Records — Dense, table-first case-management archive for missing persons 
 """
 import os
 import streamlit as st
-import pandas as pd
 from database import fetch_missing_persons, fetch_unidentified_bodies
 from style import (
     inject_custom_css,
@@ -17,7 +16,6 @@ from style import (
     BORDER,
     TEXT,
     MUTED,
-    SLATE,
     CRIMSON,
     NEUTRAL_TINT,
 )
