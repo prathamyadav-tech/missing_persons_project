@@ -1,0 +1,33 @@
+# Virtual environments
+venv/
+venv311/
+*/venv/
+*/venv311/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# DeepFace downloaded model weights
+.deepface/
+
+# Uploaded photos (demo data — do not commit)
+uploads/*
+!uploads/.gitkeep
+
+# Deployment secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+
+# Personal test images
+test_photos/
+
+test_tidb.py

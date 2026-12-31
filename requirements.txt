@@ -1,0 +1,9 @@
+streamlit
+mysql-connector-python
+certifi
+pandas
+Pillow
+rapidfuzz
+deepface
+tf-keras
+Werkzeug
